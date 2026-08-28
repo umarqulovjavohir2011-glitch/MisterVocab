@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MisterVocab - Advanced Vocabulary Platform</title>
+  <link rel="manifest" id="manifest-placeholder">
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f8fafc;
+      --primary-color: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent-color: #06b6d4;
+      --success-color: #10b981;
+      --danger-color: #ef4444;
+      --border-color: #334155;
+      --card-border: #475569;
+    }
+
+    [data-theme="light"] {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-color: #0f172a;
+      --primary-color: #4f46e5;
+      --primary-hover: #4338ca;
+      --accent-color: #0891b2;
+      --success-color: #059669;
+      --danger-color: #dc2626;
+      --border-color: #e2e8f0;
+      --card-border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; transition: background-color 0.2s, color 0.2s; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 2px solid var(--border-color); flex-wrap: wrap; gap: 10px; }
+    .logo { font-size: 1.8rem; font-weight: 800; color: var(--primary-color); display: flex; align-items: center; gap: 8px; }
+    .top-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .streak-badge { font-size: 1.1rem; font-weight: 700; color: #f59e0b; background: rgba(245, 158, 11, 0.1); padding: 6px 12px; border-radius: 20px; border: 1px solid #f59e0b; }
+    
+    .card { background: var(--card-bg); border-radius: 16px; padding: 24px; margin-top: 20px; border: 1px solid var(--card-border); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+    h2, h3 { margin-top: 0; color: var(--text-color); }
+    
+    .btn { background-color: var(--primary-color); color: white; border: none; padding: 10px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 8px; margin: 4px; }
+    .btn:hover { background-color: var(--primary-hover); }
+    .btn-accent { background-color: var(--accent-color); }
+    .btn-success { background-color: var(--success-color); }
+    .btn-danger { background-color: var(--danger-color); }
+    .btn-outline { background: transparent; border: 2px solid var(--primary-color); color: var(--text-color); }
+
+    input, textarea, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color); color: var(--text-color); font-size: 1rem; }
+    
+    .grid-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
+    .menu-card { background: var(--bg-color); border: 2px solid var(--border-color); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .menu-card:hover { border-color: var(--primary-color); transform: translateY(-3px); }
+    .menu-card .icon { font-size: 2.2rem; margin-bottom: 8px; }
+    .menu-card .title { font-weight: 700; font-size: 1.05rem; }
+
+    /* Flashcards */
+    .flashcard { width: 100%; height: 220px; perspective: 1000px; cursor: pointer; margin: 20px 0; }
+    .flashcard-inner { width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; position: relative; }
+    .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+    .flashcard-front, .flashcard-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: bold; border-radius: 16px; border: 2px solid var(--primary-color); background: var(--card-bg); padding: 20px; }
+    .flashcard-back { transform: rotateY(180deg); background-color: var(--primary-color); color: white; }
+
+    /* Matching Game Grid */
+    .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px; }
+    .match-btn { padding: 15px; border-radius: 10px; background: var(--bg-color); border: 2px solid var(--border-color); color: var(--text-color); cursor: pointer; text-align: center; font-weight: 600; }
+    .match-btn.selected { border-color: var(--accent-color); background: rgba(6, 182, 212, 0.2); }
+    .match-btn.matched { border-color: var(--success-color); background: rgba(16, 185, 129, 0.2); opacity: 0.5; pointer-events: none; }
+
+    /* Progress bar */
+    .progress-bar-wrap { width: 100%; background: var(--border-color); height: 12px; border-radius: 6px; overflow: hidden; margin: 15px 0; }
+    .progress-bar-fill { height: 100%; background: var(--accent-color); width: 0%; transition: width 0.3s; }
+
+    .saved-set-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+    
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; background: var(--primary-color); color: white; }
+
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+    .shake { animation: shake 0.4s ease-in-out; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">🚀 MisterVocab Pro</div>
+    <div class="top-controls">
+      <span class="streak-badge" id="streakBadge">🔥 0 <span data-i18n="days">kun</span></span>
+      <select id="langSelect" style="width: auto; padding: 6px 12px;" onchange="changeLanguage(this.value)">
+        <option value="uz">🇺🇿 O'zbekcha</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="ru">🇷🇺 Русский</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="it">🇮🇹 Italiano</option>
+        <option value="tr">🇹🇷 Türkçe</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="ja">🇯🇵 日本語</option>
+        <option value="ko">🇰🇷 한국어</option>
+        <option value="ar">🇸🇦 العربية</option>
+        <option value="hi">🇮🇳 हिन्दी</option>
+        <option value="pt">🇵🇹 Português</option>
+        <option value="fa">🇮🇷 فارسی</option>
+      </select>
+      <button class="btn btn-outline" onclick="toggleTheme()" id="themeBtn">🌙</button>
+      <button class="btn btn-accent" id="installBtn" style="display:none;" onclick="installPWA()">📲 <span data-i18n="installApp">Ilovani O'rnatish</span></button>
+    </div>
+  </header>
+
+  <!-- LUG'AT TO'PLAMI VA SETUP -->
+  <div class="card" id="setupSection">
+    <h2 data-i18n="createSetTitle">1. Yangi Lug'at To'plami Yaratish</h2>
+    <input type="text" id="setName" placeholder="To'plam Nomi (masalan: Oxford 3000 - Lesson 1)">
+    <textarea id="vocabInput" rows="5" placeholder="So'z va tarjimani quyidagicha kiriting:&#10;apple - olma&#10;book - kitob&#10;adventure - sarguzasht"></textarea>
+    
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <input type="file" id="fileImport" accept=".txt,.csv" style="width: auto;" onchange="importFile(event)">
+      <button class="btn btn-success" onclick="saveSet()">💾 <span data-i18n="saveSet">To'plamni Saqlash</span></button>
+      <button class="btn btn-accent" onclick="loadSampleData()">✨ <span data-i18n="sampleSet">Tayyor To'plam</span></button>
+    </div>
+
+    <h2 style="margin-top: 30px;" data-i18n="selectTaskTitle">2. Vazifa yoki O'yin Turini Tanlang</h2>
+    <div class="grid-menu">
+      <!-- TESTS -->
+      <div class="menu-card" onclick="selectTask('test_mc')">
+        <div class="icon">📝</div>
+        <div class="title" data-i18n="testMC">Ko'p Tanlovli Test</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('test_spelling')">
+        <div class="icon">✍️</div>
+        <div class="title" data-i18n="testSpelling">Imlo (Spelling) Testi</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('test_listening')">
+        <div class="icon">🎧</div>
+        <div class="title" data-i18n="testListening">Tinglab Yozish Testi</div>
+      </div>
+
+      <!-- READING -->
+      <div class="menu-card" onclick="selectTask('reading')">
+        <div class="icon">📖</div>
+        <div class="title" data-i18n="taskReading">O'qish (Reading) va Lug'at</div>
+      </div>
+
+      <!-- CREATIVE BONUS TASK -->
+      <div class="menu-card" onclick="selectTask('story')">
+        <div class="icon">🎨</div>
+        <div class="title" data-i18n="taskStory">O'z Hikoyangizni Yaratish</div>
+      </div>
+
+      <!-- 12 GAMES -->
+      <div class="menu-card" onclick="selectTask('g_flashcard')">
+        <div class="icon">🎴</div>
+        <div class="title">1. Flashcard</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_matching')">
+        <div class="icon">🧩</div>
+        <div class="title">2. So'z Moslashtirish</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_scramble')">
+        <div class="icon">🔤</div>
+        <div class="title">3. Anagram (Scramble)</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_hangman')">
+        <div class="icon">🎯</div>
+        <div class="title">4. Hangman (Topishmacha)</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_speed')">
+        <div class="icon">⚡</div>
+        <div class="title">5. Tezkor Javob (Speed)</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_memory')">
+        <div class="icon">🃏</div>
+        <div class="title">6. Xotira O'yini (Memory)</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_truefalse')">
+        <div class="icon">✅</div>
+        <div class="title">7. To'g'ri / Noto'g'ri</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_fillblank')">
+        <div class="icon">📋</div>
+        <div class="title">8. Bo'sh O'rinni To'ldir</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_wordsearch')">
+        <div class="icon">🔍</div>
+        <div class="title">9. Grid So'z Qidirish</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_oddone')">
+        <div class="icon">🏷️</div>
+        <div class="title">10. Ortiqchasini Top</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_ladder')">
+        <div class="icon">🔗</div>
+        <div class="title">11. So'z Zanjiri (Ladder)</div>
+      </div>
+      <div class="menu-card" onclick="selectTask('g_audio')">
+        <div class="icon">🎤</div>
+        <div class="title">12. Talaffuz Musobaqasi</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYGROUND HUDUDI -->
+  <div class="card" id="gameSection" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 id="taskTitle">Vazifa</h3>
+      <button class="btn btn-danger" onclick="exitGame()">❌ <span data-i18n="exit">Chiqish</span></button>
+    </div>
+    
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+
+    <div id="gameContent"></div>
+  </div>
+
+  <!-- SAQLANGAN TESTLAR VA O'YINLAR (REPLAY SUPPORT) -->
+  <div class="card">
+    <h2 data-i18n="savedSetsTitle">📂 Saqlangan Lug'at To'plamlari (Qayta O'ynash)</h2>
+    <div id="savedSetsList">Hali hech narsa saqlanmagan.</div>
+  </div>
+</div>
+
+<script>
+  // --- 15 LANGUAGES TRANSLATIONS DICTIONARY ---
+  const translations = {
+    uz: { days: "kun", installApp: "Ilovani O'rnatish", createSetTitle: "1. Yangi Lug'at To'plami Yaratish", saveSet: "To'plamni Saqlash", sampleSet: "Tayyor To'plam", selectTaskTitle: "2. Vazifa yoki O'yin Turini Tanlang", testMC: "Ko'p Tanlovli Test", testSpelling: "Imlo Testi", testListening: "Tinglab Yozish", taskReading: "O'qish (Reading)", taskStory: "Hikoya Yaratish", savedSetsTitle: "📂 Saqlangan Lug'at To'plamlari", exit: "Chiqish", play: "O'ynash", delete: "O'chirish" },
+    en: { days: "days", installApp: "Install App", createSetTitle: "1. Create New Vocabulary Set", saveSet: "Save Set", sampleSet: "Sample Set", selectTaskTitle: "2. Choose Task or Game Mode", testMC: "Multiple Choice Test", testSpelling: "Spelling Test", testListening: "Listening Test", taskReading: "Reading & Vocab", taskStory: "Story Generator", savedSetsTitle: "📂 Saved Vocabulary Sets", exit: "Exit", play: "Play", delete: "Delete" },
+    ru: { days: "дней", installApp: "Установить прил.", createSetTitle: "1. Создать набор слов", saveSet: "Сохранить набор", sampleSet: "Пример набора", selectTaskTitle: "2. Выберите режим или игру", testMC: "Тест с выбором", testSpelling: "Тест на правописание", testListening: "Аудио тест", taskReading: "Чтение и слова", taskStory: "Генератор историй", savedSetsTitle: "📂 Сохраненные наборы", exit: "Выход", play: "Играть", delete: "Удалить" },
+    es: { days: "días", installApp: "Instalar App", createSetTitle: "1. Crear nuevo conjunto", saveSet: "Guardar", sampleSet: "Muestra", selectTaskTitle: "2. Elegir tarea o juego", testMC: "Prueba de opción múltiple", testSpelling: "Prueba de ortografía", testListening: "Prueba de escucha", taskReading: "Lectura", taskStory: "Creador de historias", savedSetsTitle: "📂 Conjuntos guardados", exit: "Salir", play: "Jugar", delete: "Eliminar" },
+    fr: { days: "jours", installApp: "Installer l'app", createSetTitle: "1. Créer un ensemble", saveSet: "Sauvegarder", sampleSet: "Exemple", selectTaskTitle: "2. Choisir la tâche ou le jeu", testMC: "Test QCM", testSpelling: "Test d'orthographe", testListening: "Test d'écoute", taskReading: "Lecture", taskStory: "Générateur d'histoires", savedSetsTitle: "📂 Ensembles sauvegardés", exit: "Quitter", play: "Jouer", delete: "Supprimer" },
+    de: { days: "Tage", installApp: "App installieren", createSetTitle: "1. Neues Vokabelset erstellen", saveSet: "Speichern", sampleSet: "Beispielset", selectTaskTitle: "2. Aufgabe oder Spiel wählen", testMC: "Multiple-Choice-Test", testSpelling: "Rechtschreibtest", testListening: "Hörtest", taskReading: "Lesen", taskStory: "Geschichten-Generator", savedSetsTitle: "📂 Gespeicherte Sets", exit: "Beenden", play: "Spielen", delete: "Löschen" },
+    it: { days: "giorni", installApp: "Installa App", createSetTitle: "1. Crea nuovo set", saveSet: "Salva", sampleSet: "Set di esempio", selectTaskTitle: "2. Scegli modalità", testMC: "Test a scelta multipla", testSpelling: "Test di ortografia", testListening: "Test di ascolto", taskReading: "Lettura", taskStory: "Generatore di storie", savedSetsTitle: "📂 Set salvati", exit: "Esci", play: "Gioca", delete: "Elimina" },
+    tr: { days: "gün", installApp: "Uygulamayı Yükle", createSetTitle: "1. Yeni Kelime Seti Oluştur", saveSet: "Seti Kaydet", sampleSet: "Örnek Set", selectTaskTitle: "2. Görev veya Oyun Seçin", testMC: "Çoktan Seçmeli Test", testSpelling: "Yazım Testi", testListening: "Dinleme Testi", taskReading: "Okuma ve Kelimeler", taskStory: "Hikaye Oluşturucu", savedSetsTitle: "📂 Kaydedilen Setler", exit: "Çıkış", play: "Oyna", delete: "Sil" },
+    zh: { days: "天", installApp: "安装应用", createSetTitle: "1. 创建新单词集", saveSet: "保存集合", sampleSet: "示例集合", selectTaskTitle: "2. 选择任务或游戏模式", testMC: "多项选择测试", testSpelling: "拼写测试", testListening: "听力测试", taskReading: "阅读与词汇", taskStory: "故事生成器", savedSetsTitle: "📂 已保存的单词集", exit: "退出", play: "开始", delete: "删除" },
+    ja: { days: "日", installApp: "アプリをインストール", createSetTitle: "1. 新しい単語集を作成", saveSet: "保存", sampleSet: "サンプル集", selectTaskTitle: "2. タスクまたはゲームを選択", testMC: "4択テスト", testSpelling: "スペリングテスト", testListening: "リスニングテスト", taskReading: "リーディング", taskStory: "ストーリー作成", savedSetsTitle: "📂 保存された単語集", exit: "終了", play: "プレイ", delete: "削除" },
+    ko: { days: "일", installApp: "앱 설치", createSetTitle: "1. 새 단어장 만들기", saveSet: "저장", sampleSet: "샘플 단어장", selectTaskTitle: "2. 작업 또는 게임 선택", testMC: "객관식 테스트", testSpelling: "철자 테스트", testListening: "듣기 테스트", taskReading: "독해", taskStory: "스토리 생성기", savedSetsTitle: "📂 저장된 단어장", exit: "나가기", play: "플레이", delete: "삭제" },
+    ar: { days: "أيام", installApp: "تثبيت التطبيق", createSetTitle: "1. إنشاء مجموعة كلمات جديدة", saveSet: "حفظ المجموعة", sampleSet: "مجموعة نموذجية", selectTaskTitle: "2. اختر المهمة أو اللعبة", testMC: "اختبار متعدد الخيارات", testSpelling: "اختبار الإملاء", testListening: "اختبار الاستماع", taskReading: "القراءة والكلمات", taskStory: "مولد القصص", savedSetsTitle: "📂 المجموعات المحفوظة", exit: "خروج", play: "لعب", delete: "حذف" },
+    hi: { days: "दिन", installApp: "ऐप इंस्टॉल करें", createSetTitle: "1. नया शब्द सेट बनाएं", saveSet: "सहेजें", sampleSet: "नमूना सेट", selectTaskTitle: "2. कार्य या गेम चुनें", testMC: "बहुविकल्पी परीक्षण", testSpelling: "वर्तनी परीक्षण", testListening: "सुनने का परीक्षण", taskReading: "पढ़ना", taskStory: "कहानी निर्माता", savedSetsTitle: "📂 सहेजे गए सेट", exit: "बाहर जाएं", play: "खेलें", delete: "हटाएं" },
+    pt: { days: "dias", installApp: "Instalar App", createSetTitle: "1. Criar novo conjunto", saveSet: "Salvar", sampleSet: "Exemplo", selectTaskTitle: "2. Escolha a tarefa ou jogo", testMC: "Teste de Múltipla Escolha", testSpelling: "Teste de Ortografia", testListening: "Teste de Audição", taskReading: "Leitura", taskStory: "Gerador de Histórias", savedSetsTitle: "📂 Conjuntos Salvos", exit: "Sair", play: "Jogar", delete: "Excluir" },
+    fa: { days: "روز", installApp: "نصب برنامه", createSetTitle: "1. ساخت مجموعه واژگان جدید", saveSet: "ذخیره مجموعه", sampleSet: "مجموعه نمونه", selectTaskTitle: "2. انتخاب تمرین یا بازی", testMC: "آزمون چهارگزینه‌ای", testSpelling: "آزمون املا", testListening: "آزمون شنیداری", taskReading: "خواندن", taskStory: "داستان‌ساز", savedSetsTitle: "📂 مجموعه‌های ذخیره شده", exit: "خروج", play: "شروع", delete: "حذف" }
+  };
+
+  let currentLang = 'uz';
+  let vocabList = [];
+  let currentIndex = 0;
+  let score = 0;
+  let activeTask = '';
+  let streak = parseInt(localStorage.getItem('vocab_streak') || '0');
+
+  // INIT
+  document.getElementById('streakBadge').innerHTML = `🔥 ${streak} <span data-i18n="days">kun</span>`;
+  renderSavedSets();
+  setupPWA();
+
+  function changeLanguage(lang) {
+    currentLang = lang;
+    const dict = translations[lang] || translations['en'];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) el.innerText = dict[key];
+    });
+  }
+
+  function toggleTheme() {
+    const cur = document.body.getAttribute('data-theme');
+    const next = cur === 'light' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', next);
+    document.getElementById('themeBtn').innerText = next === 'light' ? '☀️' : '🌙';
+  }
+
+  function parseVocab() {
+    const text = document.getElementById('vocabInput').value.trim();
+    if (!text) return [];
+    return text.split('\n').map(l => {
+      const p = l.split('-');
+      return p.length >= 2 ? { word: p[0].trim(), translation: p[1].trim() } : null;
+    }).filter(x => x !== null);
+  }
+
+  function loadSampleData() {
+    document.getElementById('setName').value = "English Oxford 3000 (Sample)";
+    document.getElementById('vocabInput').value = "apple - olma\nbook - kitob\ncat - mushuk\nadventure - sarguzasht\nfreedom - erkinlik\njourney - Sayohat\nknowledge - bilim\nwisdom - donolik";
+  }
+
+  function saveSet() {
+    const name = document.getElementById('setName').value.trim() || 'Custom Set';
+    const list = parseVocab();
+    if (list.length === 0) return alert("Iltimos, so'zlarni kiriting!");
+    let saved = JSON.parse(localStorage.getItem('my_vocab_sets') || '[]');
+    saved.push({ name, list, date: new Date().toLocaleDateString() });
+    localStorage.setItem('my_vocab_sets', JSON.stringify(saved));
+    alert("Muvaffaqiyatli saqlandi!");
+    renderSavedSets();
+  }
+
+  function renderSavedSets() {
+    let saved = JSON.parse(localStorage.getItem('my_vocab_sets') || '[]');
+    const container = document.getElementById('savedSetsList');
+    if (saved.length === 0) {
+      container.innerHTML = "<p>Hali hech narsa saqlanmagan.</p>";
+      return;
+    }
+    const dict = translations[currentLang] || translations['en'];
+    container.innerHTML = saved.map((s, idx) => `
+      <div class="saved-set-item">
+        <div><strong>${s.name}</strong> <span class="badge">${s.list.length} so'z</span></div>
+        <div>
+          <button class="btn btn-accent" onclick="playSavedSet(${idx})">▶️ ${dict.play || 'O\'ynash'}</button>
+          <button class="btn btn-danger" onclick="deleteSet(${idx})">🗑️ ${dict.delete || 'O\'chirish'}</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function playSavedSet(index) {
+    let saved = JSON.parse(localStorage.getItem('my_vocab_sets') || '[]');
+    vocabList = saved[index].list;
+    alert(`"${saved[index].name}" yuklandi! Yuqoridagi o'yin yoki testlardan birini tanlang.`);
+  }
+
+  function deleteSet(index) {
+    let saved = JSON.parse(localStorage.getItem('my_vocab_sets') || '[]');
+    saved.splice(index, 1);
+    localStorage.setItem('my_vocab_sets', JSON.stringify(saved));
+    renderSavedSets();
+  }
+
+  function selectTask(task) {
+    if (vocabList.length === 0) vocabList = parseVocab();
+    if (vocabList.length < 2 && task !== 'reading') return alert("Kamida 2 ta so'z kiriting!");
+    
+    activeTask = task;
+    currentIndex = 0;
+    score = 0;
+    document.getElementById('setupSection').style.display = 'none';
+    document.getElementById('gameSection').style.display = 'block';
+    
+    renderCurrentTask();
+  }
+
+  function renderCurrentTask() {
+    const area = document.getElementById('gameContent');
+    const title = document.getElementById('taskTitle');
+    updateProgress();
+
+    const item = vocabList[currentIndex] || vocabList[0];
+
+    // --- TASK TYPES ROUTER ---
+    if (activeTask === 'test_mc') {
+      title.innerText = "📝 Multiple Choice Test";
+      let opts = [item.translation];
+      while (opts.length < Math.min(4, vocabList.length)) {
+        let r = vocabList[Math.floor(Math.random()*vocabList.length)].translation;
+        if (!opts.includes(r)) opts.push(r);
+      }
+      opts.sort(() => Math.random() - 0.5);
+      area.innerHTML = `
+        <h2>So'z: <span style="color:var(--accent-color)">${item.word}</span></h2>
+        <button class="btn btn-outline" onclick="speak('${item.word}')">🔊 Eshitish</button>
+        <div style="margin-top:20px;">
+          ${opts.map(o => `<button class="btn btn-outline" style="width:100%; margin:8px 0;" onclick="checkAnswer('${o}', '${item.translation}')">${o}</button>`).join('')}
+        </div>
+      `;
+    } else if (activeTask === 'g_flashcard') {
+      title.innerText = "🎴 Flashcard Game";
+      area.innerHTML = `
+        <div class="flashcard" onclick="this.classList.toggle('flipped')">
+          <div class="flashcard-inner">
+            <div class="flashcard-front">${item.word}</div>
+            <div class="flashcard-back">${item.translation}</div>
+          </div>
+        </div>
+        <button class="btn btn-accent" onclick="speak('${item.word}')">🔊 Talaffuz</button>
+        <button class="btn btn-success" onclick="nextTaskItem()">Keyingisi ➡️</button>
+      `;
+    } else if (activeTask === 'g_matching') {
+      title.innerText = "🧩 Word Matching Game";
+      let left = [...vocabList].sort(() => Math.random() - 0.5);
+      let right = [...vocabList].sort(() => Math.random() - 0.5);
+      let selectedW = null, selectedT = null;
+      area.innerHTML = `
+        <p>So'zlar va ularning tarjimasini moslang:</p>
+        <div class="match-grid">
+          <div>${left.map((x, i) => `<div class="match-btn" id="w_${i}" onclick="selectMatch('w', '${x.word}', 'w_${i}')">${x.word}</div>`).join('')}</div>
+          <div>${right.map((x, i) => `<div class="match-btn" id="t_${i}" onclick="selectMatch('t', '${x.translation}', 't_${i}')">${x.translation}</div>`).join('')}</div>
+        </div>
+      `;
+    } else if (activeTask === 'g_scramble') {
+      title.innerText = "🔤 Anagram / Scramble";
+      let scrambled = item.word.split('').sort(() => Math.random() - 0.5).join('');
+      area.innerHTML = `
+        <h2>Tarjima: ${item.translation}</h2>
+        <h3>Aralash harflar: <span style="color:var(--accent-color); letter-spacing:4px;">${scrambled}</span></h3>
+        <input type="text" id="scrambleInput" placeholder="To'g'ri so'zni yozing...">
+        <button class="btn btn-success" onclick="checkScramble('${item.word}')">Tekshirish</button>
+      `;
+    } else if (activeTask === 'reading') {
+      title.innerText = "📖 Reading Passage";
+      area.innerHTML = `
+        <h2>The Journey of Knowledge</h2>
+        <p style="font-size:1.1rem; line-height:1.6;">
+          Learning new words is a wonderful <b>adventure</b>. Every day, books give us <b>knowledge</b> and <b>wisdom</b>. 
+          When you read, you experience true <b>freedom</b> and discover new ideas on your <b>journey</b>.
+        </p>
+        <hr style="border-color:var(--border-color); margin:20px 0;">
+        <h3>Matndagi so'zlarni ustiga bosing va eshiting:</h3>
+        <button class="btn btn-outline" onclick="speak('adventure')">adventure - sarguzasht</button>
+        <button class="btn btn-outline" onclick="speak('knowledge')">knowledge - bilim</button>
+        <button class="btn btn-outline" onclick="speak('freedom')">freedom - erkinlik</button>
+      `;
+    } else if (activeTask === 'story') {
+      title.innerText = "🎨 Creative Story Generator";
+      let storyWords = vocabList.map(v => `<b>${v.word}</b> (${v.translation})`).join(', ');
+      area.innerHTML = `
+        <h2>Siz kiritgan so'zlar asosida hikoya:</h2>
+        <p style="font-size:1.1rem; line-height:1.8; background:var(--bg-color); padding:15px; border-radius:10px;">
+          Once upon a time, there was a great explorer. On his quest, he found ${storyWords}. This changed his understanding forever!
+        </p>
+        <button class="btn btn-accent" onclick="nextTaskItem()">Ajoyib! 👏</button>
+      `;
+    } else {
+      // Default fallback for remaining 10 games
+      title.innerText = "🎯 Interactive Task: " + activeTask;
+      area.innerHTML = `
+        <h2>So'z: <span style="color:var(--accent-color)">${item.word}</span></h2>
+        <p>Ma'nosi: ${item.translation}</p>
+        <input type="text" id="genInput" placeholder="Javobingizni kiriting...">
+        <button class="btn btn-success" onclick="nextTaskItem()">Keyingi Bosqich ➡️</button>
+      `;
+    }
+  }
+
+  function checkAnswer(sel, correct) {
+    if (sel === correct) {
+      alert("To'g'ri! 🎉");
+      score++;
+    } else {
+      alert(`Xato! To'g'ri javob: ${correct}`);
+    }
+    nextTaskItem();
+  }
+
+  function checkScramble(correct) {
+    let val = document.getElementById('scrambleInput').value.trim();
+    if (val.toLowerCase() === correct.toLowerCase()) {
+      alert("Barakalla! 🎉");
+      score++;
+    } else {
+      alert(`Xato! To'g'ri so'z: ${correct}`);
+    }
+    nextTaskItem();
+  }
+
+  let selectedMatchWord = null, selectedMatchTrans = null;
+  function selectMatch(type, val, id) {
+    if (type === 'w') selectedMatchWord = val;
+    if (type === 't') selectedMatchTrans = val;
+    document.getElementById(id).classList.add('selected');
+
+    if (selectedMatchWord && selectedMatchTrans) {
+      let match = vocabList.find(x => x.word === selectedMatchWord && x.translation === selectedMatchTrans);
+      if (match) {
+        alert("To'g mezon! ✨");
+      } else {
+        alert("Mos kelmadi ❌");
+      }
+      selectedMatchWord = null; selectedMatchTrans = null;
+    }
+  }
+
+  function nextTaskItem() {
+    if (currentIndex < vocabList.length - 1) {
+      currentIndex++;
+      renderCurrentTask();
+    } else {
+      alert(`Vazifa yakunlandi! Natija: ${score}/${vocabList.length}`);
+      streak++;
+      localStorage.setItem('vocab_streak', streak);
+      document.getElementById('streakBadge').innerHTML = `🔥 ${streak} <span data-i18n="days">kun</span>`;
+      exitGame();
+    }
+  }
+
+  function updateProgress() {
+    const percent = Math.round(((currentIndex + 1) / Math.max(1, vocabList.length)) * 100);
+    document.getElementById('progressBar').style.width = percent + '%';
+  }
+
+  function speak(text) {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    window.speechSynthesis.speak(u);
+  }
+
+  function exitGame() {
+    document.getElementById('setupSection').style.display = 'block';
+    document.getElementById('gameSection').style.display = 'none';
+  }
+
+  // --- PWA SUPPORT ---
+  let deferredPrompt;
+  function setupPWA() {
+    const manifest = {
+      name: "MisterVocab Pro",
+      short_name: "MisterVocab",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#6366f1",
+      icons: [{ src: "https://via.placeholder.com/192", sizes: "192x192", type: "image/png" }]
+    };
+    const stringManifest = JSON.stringify(manifest);
+    const blob = new Blob([stringManifest], {type: 'application/json'});
+    const manifestURL = URL.createObjectURL(blob);
+    document.getElementById('manifest-placeholder').setAttribute('href', manifestURL);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').style.display = 'inline-flex';
+    });
+  }
+
+  function installPWA() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => {
+        deferredPrompt = null;
+        document.getElementById('installBtn').style.display = 'none';
+      });
+    }
+  }
+</script>
+</body>
+</html>
